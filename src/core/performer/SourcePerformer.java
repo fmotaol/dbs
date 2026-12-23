@@ -149,7 +149,7 @@ public class SourcePerformer extends Performer implements SavePointRestoreable {
 
 	void iterate(DataSet dataSet, Context invokerContext, boolean async) {
 		if (async) {
-			DBS.parallelizer().run(() -> iterate(dataSet, invokerContext));
+			DBS.asyncExecutor().run(() -> iterate(dataSet, invokerContext));
 		} else {
 			iterate(dataSet, invokerContext);
 		}

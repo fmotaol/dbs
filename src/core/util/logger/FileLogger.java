@@ -1,4 +1,4 @@
-package core.util;
+package core.util.logger;
 
 import java.io.BufferedWriter;
 import java.io.File;

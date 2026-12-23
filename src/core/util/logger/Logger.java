@@ -1,4 +1,4 @@
-package core.util;
+package core.util.logger;
 
 public interface Logger {
 	

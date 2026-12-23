@@ -28,8 +28,11 @@ import core.performer.DefaultConnection;
 import core.performer.Performer;
 import core.savepoint.SavePoint;
 import core.savepoint.SavePoint.DataScope;
-import core.util.FileLogger;
-import core.util.Logger;
+import core.util.async.AsyncExecutor;
+import core.util.async.ThreadExecutor;
+import core.util.async.VirtualExecutor;
+import core.util.logger.FileLogger;
+import core.util.logger.Logger;
 import ext.http.HTTPConnection;
 import ext.path.json.JsonPathConnection;
 import ext.path.xml.XPathConnection;
@@ -40,7 +43,6 @@ import util.Strings;
 import util.Util;
 import util.console.ANSI;
 import util.logical.Assert;
-import util.threads.Parallelizer;
 
 public class DBS extends Engine {
 
@@ -90,7 +92,7 @@ public class DBS extends Engine {
 			try {
 				mainProgram.execute();
 			} finally {
-				shutdownParallelizer();
+				shutdownAsyncExecutor();
 			}
 		} catch (Throwable e) {
 //			throw new RuntimeException(e);
@@ -237,26 +239,37 @@ public class DBS extends Engine {
 
 	}
 
-	private static int threadPoolSize = 4;
+	//private static int threadPoolSize = 4;	
+	private static int threadPoolSize = 1;	
+	
+	private static AsyncExecutor asyncExecutor;
 
-	private static Parallelizer parallelizer;
-
-	private static void shutdownParallelizer() {
-		if (parallelizer != null)
-			parallelizer.shutdown();
+	private static void shutdownAsyncExecutor() {
+		if (asyncExecutor != null)
+			asyncExecutor.shutdown();
 	}
 
-	public static Parallelizer parallelizer() {
-		if (parallelizer == null)
-			parallelizer = new Parallelizer(threadPoolSize);
-		return parallelizer;
+	public static AsyncExecutor asyncExecutor() {
+		if (asyncExecutor == null)
+			asyncExecutor = newAsyncExecutor();
+		return asyncExecutor;
+	}
+
+	private static AsyncExecutor newAsyncExecutor() {
+		if (threadPoolSize <= 1)
+			return new VirtualExecutor();
+		else
+			return new ThreadExecutor(threadPoolSize);
 	}
 
 	public static void setThreadPoolSize(int threadPoolSize) {
+		if (DBS.threadPoolSize == threadPoolSize)
+			return;
+		
 		DBS.threadPoolSize = threadPoolSize;
-		if (parallelizer != null) {
-			Parallelizer old = parallelizer;
-			parallelizer = new Parallelizer(threadPoolSize);
+		if (asyncExecutor != null) {
+			AsyncExecutor old = asyncExecutor;
+			asyncExecutor = newAsyncExecutor();
 			old.shutdown();
 		}
 	}

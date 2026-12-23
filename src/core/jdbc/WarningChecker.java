@@ -16,20 +16,22 @@ class WarningChecker {
 	public WarningChecker(JDBCConnection connection, Statement statement) {
 		this.connection = connection;
 		this.statement = statement;
-		Parallelizer par = DBS.parallelizer();
-		par.run(() -> {
+		// Parallelizer par = DBS.parallelizer();
+		// par.run(
+		DBS.asyncExecutor().run(() -> {
+
 			do {
 				if (this.connection == null)
 					return;
 
 				DBS.sleep(200);
-			
-				if (par.finished())
-					return;
-				
+
+				// if (par.finished())
+				// return;
+
 				if (!statementIsActive())
 					return;
-				
+
 				this.check();
 
 			} while (!done);

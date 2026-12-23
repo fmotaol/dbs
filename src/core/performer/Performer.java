@@ -28,7 +28,7 @@ import core.savepoint.SavePoint;
 import core.savepoint.SavePointRestoreable;
 import core.sql.DefaultLanguage;
 import core.sql.Language;
-import core.util.Logger;
+import core.util.logger.Logger;
 import util.Ready;
 import util.Strings;
 import util.Util;
@@ -1272,7 +1272,7 @@ public abstract class Performer implements SlavePerformer, SavePointRestoreable 
 	}
 
 	protected Future<DataSet> asyncQueryDataSet(String sql, Performer invoker, Context context) {
-		Future<DataSet> r = DBS.parallelizer().call(() -> queryDataSet(sql, invoker, context));
+		Future<DataSet> r = DBS.asyncExecutor().call(() -> queryDataSet(sql, invoker, context));
 		return r;
 	}
 

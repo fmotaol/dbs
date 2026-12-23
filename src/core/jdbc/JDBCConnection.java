@@ -36,8 +36,6 @@ public class JDBCConnection extends DBSConnection {
 
 	private Connection connection;
 	
-	//Parallelizer parallel = new Parallelizer(2);
-
 	private DBProperties properties;
 
 	private Language language;
