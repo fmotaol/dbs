@@ -79,7 +79,7 @@ public class DBS extends Engine {
 		obtainDBSFile();
 	}
 
-	public static void main(String[] args) throws SQLException, IOException, ParseException {
+	public static void main(String[] args) {
 		configureColors(args);
 
 		showIntro();
@@ -94,10 +94,13 @@ public class DBS extends Engine {
 			}
 		} catch (Throwable e) {
 //			throw new RuntimeException(e);
-			do {
-				e.printStackTrace();
-				e = e.getCause();
-			} while (e != null);
+//			do {
+//				//e.printStackTrace();
+//				e = e.getCause();
+//			} while (e != null);
+			
+			printError(e);
+			
 			System.exit(1);
 		}
 	}
@@ -874,6 +877,16 @@ public class DBS extends Engine {
 		} catch (InterruptedException e1) {
 			throw new RuntimeException(e1);
 		}
+	}
+
+	public static void printError(Throwable e) {
+		System.out.println("ERRO: " + e.getMessage());
+		
+		while (e.getCause() != null){
+			e = e.getCause();
+			System.out.println("Causa: " + e.getMessage());
+		};
+		//e.printStackTrace();
 	}
 
 }

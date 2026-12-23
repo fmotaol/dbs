@@ -59,14 +59,6 @@ public class JDBCDataSet extends AbstractDataSet {
 	@Override
 	public boolean hasNext() {
 		try {
-//			if (resultSet.isEmpty() || resultSet.isAfterLast())
-//				
-//				return false;
-//			if (isActive())
-//				return !resultSet.isLast();
-//			else {
-//				return false;
-//			}
 
 			boolean r = resultSet.next();
 			if (r)
@@ -90,7 +82,7 @@ public class JDBCDataSet extends AbstractDataSet {
 			resultSet = null;
 		} catch (SQLException e) {
 			System.out.println("Não foi possível fechar o resultSet");
-			e.printStackTrace();
+			//e.printStackTrace();
 		}
 	}
 

@@ -515,14 +515,6 @@ public class JDBCConnection extends DBSConnection {
 		} catch (SQLException e) {
 		}
 		
-//		try {
-//
-//			closeParallelizer();
-//
-//		} catch (Throwable e) {
-//			e.printStackTrace();
-//		}
-		
 	}
 
 	public Language getLanguage() {

@@ -576,18 +576,20 @@ public abstract class Performer implements SlavePerformer, SavePointRestoreable 
 				if (treat(e, context))
 					return er;
 
-				do {
-					if (e instanceof SQLException) {
-//						e.printStackTrace();
-						Exception n = ((SQLException) e).getNextException();
-						if (n == null)
-							Util.throwAsRuntimeException(e);
-						else
-							e = n;
-					} else
-						Util.throwAsRuntimeException(e);
-
-				} while (e != null);
+				throw new RuntimeException(e);
+				
+//				do {
+//					if (e instanceof SQLException) {
+////						e.printStackTrace();
+//						Exception n = ((SQLException) e).getNextException();
+//						if (n == null)
+//							Util.throwAsRuntimeException(e);
+//						else
+//							e = n;
+//					} else
+//						Util.throwAsRuntimeException(e);
+//
+//				} while (e != null);
 
 			}
 
@@ -1333,7 +1335,7 @@ public abstract class Performer implements SlavePerformer, SavePointRestoreable 
 			Thread.sleep(time);
 
 		} catch (InterruptedException e) {
-			e.printStackTrace();
+			DBS.printError(e);
 		}
 
 	}
