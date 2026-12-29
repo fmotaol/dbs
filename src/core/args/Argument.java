@@ -1,6 +1,9 @@
 package core.args;
 
+import java.util.ArrayList;
+
 import core.DBS;
+import core.parsing.replace.StringConcretizer;
 import util.Util;
 import util.logical.Check;
 
@@ -22,6 +25,8 @@ public class Argument {
 
 	public Origin origin = null;
 
+	private ArrayList<String> descriptions = new ArrayList<String>();
+
 	public static UndefinedArgAction undefinedAction = UndefinedArgAction.ASK;
 
 	public Argument(DBS program) {
@@ -31,7 +36,7 @@ public class Argument {
 	public static void setUndefinedAction(String action) {
 		undefinedAction = UndefinedArgAction.parse(action);
 	}
-	
+
 	public int index() {
 		return program.arguments.indexOf(this);
 	}
@@ -42,34 +47,47 @@ public class Argument {
 		boolean r = Util.contains(valueList, value);
 		if (!r && informError) {
 			System.out.println("Valor " + value + " não permitido em " + name);
-			System.out.println("Os valores permitidos são: " + Util.concat(valueList, ", "));
+			System.out.println();
+			//describeValueList();
 		}
 		return r;
 	}
 
-	public void obtainArg(UndefinedArgAction undefinedAction) {
+	public void showDescriptions() {
+		for (String d : descriptions)
+			System.out.println("\"" + label() + "\" => " + d);
+	}
+
+	public void describeValueList() {
+		if (valueList != null)
+			System.out.println("\"" + label() + "\" => Valores possíveis: " + Util.concat(valueList, ", "));
+		else
+			System.out.println("\"" + label() + "\" => Não existe lista de valores");
+	}
+
+	public void obtainArg(UndefinedArgAction undefinedAction, StringConcretizer concretizer) {
 		if (useDefault) {
 			if (defaultValue == null)
 				throw new RuntimeException("Não foi definido valor default para o argumento " + name);
-			setDefaultValue();
+			applyDefaultValue(concretizer);
 			return;
 		}
 
 		switch (undefinedAction) {
-			case ERROR: 
-				throw new RuntimeException("Não foi definido valor para o argumento " + name);
-	
-			case IGNORE: 
-				return;
-					
-			case NULL: {
-				this.value = null;
-				return;
-			}
-	
-			case ASK: {
-				requestUser();
-			}
+		case ERROR:
+			throw new RuntimeException("Não foi definido valor para o argumento " + name);
+
+		case IGNORE:
+			return;
+
+		case NULL: {
+			this.value = null;
+			return;
+		}
+
+		case ASK: {
+			requestUser();
+		}
 		}
 	}
 
@@ -78,7 +96,7 @@ public class Argument {
 			internalRequestArg();
 		} while (!allowedValue(value, true));
 	}
-	
+
 	public String label() {
 		String r = label;
 		if (r == null)
@@ -95,6 +113,11 @@ public class Argument {
 			defaultExp = " (default " + defaultValue + ")";
 		}
 
+		showDescriptions();
+
+		if (valueList != null)
+			describeValueList();
+
 		value = DBS.inputQuery("Informe o valor para o argumento \"" + label() + "\"" + defaultExp + ": ");
 		origin = Origin.USER;
 
@@ -107,16 +130,16 @@ public class Argument {
 		}
 	}
 
-	public String getValue(UndefinedArgAction undefinedAction) {
+	public String getValue(UndefinedArgAction undefinedAction, StringConcretizer concretizer) {
 		if (value == null)
-			obtainArg(undefinedAction);
+			obtainArg(undefinedAction, concretizer);
 		return value;
 	}
 
 	public String getValue() {
 		return getValue(undefinedAction);
-	}	
-	
+	}
+
 	public String getName() {
 		return name;
 	}
@@ -160,9 +183,20 @@ public class Argument {
 		return origin;
 	}
 
-	public void setDefaultValue() {
-		value = defaultValue;
+	public void applyDefaultValue(StringConcretizer concretizer) {
+		value = processValueIfNeeded(defaultValue, concretizer);
 		origin = Origin.DEFAULT;
+	}
+
+	private String processValueIfNeeded(String exp, StringConcretizer concretizer) {
+		if (exp.startsWith("@query"))
+			return resolveExp(exp, concretizer);
+
+		return exp;
+	}
+
+	private String resolveExp(String exp, StringConcretizer concretizer) {
+		return concretizer.concretizeAll(exp);
 	}
 
 	public boolean shouldIgnore() {
@@ -171,6 +205,10 @@ public class Argument {
 
 	public boolean isUndefined() {
 		return value == null;
+	}
+
+	public void addDescription(String desc) {
+		descriptions.add(desc);
 	}
 
 }

@@ -358,7 +358,7 @@ public class SavePoint {
 
 		value = value.trim();
 		if (value.equals("$default"))
-			a.setDefaultValue();
+			a.applyDefaultValue();
 		else
 			a.setValue(value, Origin.SAV_FILE);
 	}

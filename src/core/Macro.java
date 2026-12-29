@@ -224,8 +224,15 @@ public class Macro extends Engine implements Device, SavePointRestoreable {
 			return true;
 		}
 
+		if (cmd.equalsIgnoreCase("ARG_DESC")) {
+			Argument a = presumedArgByName(arg);
+			if (a.valueList != null)
+				throw new RuntimeException("Lista de valores já foi definido para o argumento " + arg);
+			a.addDescription(value);
+			return true;
+		}
+		
 		if (cmd.equalsIgnoreCase("FORCE_ARG")) {
-//			program.addArgByName(arg, value);
 			Argument a = presumedArgByName(arg);
 			a.setValue(value, Origin.FORCED);
 			System.out.printf("AVISO: Argumento \"%s\" forçado para valor \"%s\"", arg, value);

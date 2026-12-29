@@ -1524,6 +1524,18 @@ COMO FUNCIONA:
 	Ex.:
     	$ARG_DEFAULT_VALUE dbsource = Maya-P
     	$ARG_DEFAULT_VALUE dbdest = Maya-R1
+    	
+    NOTA: Podem ser usadas expressões a serem resolvidas no banco de dados. Por exemplo,
+      pode ser usada a cláusula @query (vide mais adiante).
+      
+	Ex.:
+ 		$ARG_DEFAULT_VALUE ref_med = @query{tlm.ref_medicao_str(ultimo_dia(1))}
+ 		
+ 	Neste caso, o DBS irá resolver a expressão tlm.ref_medicao_str(ultimo_dia(1)) no BD, 
+ 		e usar o seu resultado como efetivo valor default.
+ 		
+ 		
+     
   
    	$ARG_USE_DEFAULT_VALUE: determina que o valor default seja usado caso o argumento não seja informado
    	  pelas vias de entrada automática de dados (arquivo *.args ou argumentos do programa). Neste caso,
@@ -1540,6 +1552,14 @@ COMO FUNCIONA:
 
 	Ex.:
     	$ARG_VALUE_LIST dbsource = Maya-P, Maya-R1, Maya-R2
+
+    $ARG_DESC: Adiciona uma descrição prévia para um determinado argumento, que será apresentada pelo programa
+	  imediatamente antes de requisitar o valor do argumento ao usuário. Pode ser, tipicamente, instruções ou
+	  orientações ao usuário sobre o que o argumento significa e/ou como ele deve ser preenchido.
+
+	Ex.:
+    	$ARG_DESC referencia = Especifica o mês/ano de referência que a medição será apurada.
+    	$ARG_DESC referencia = Digite o valor sempre no formato YYYY-MM
 
     $FORCE_ARG: Força um valor a um argumento, de modo a não precisar digitá-lo toda vez que o programa
       for executado. Útil para depuração, por exemplo.

@@ -74,6 +74,7 @@ public class DBS extends Engine {
 	
 	public Logger logger;
 
+	@Deprecated
 	protected StringConcretizer connectionConcretizer = new StringConcretizer(this);
 	
 	public DBS(String[] args) {
@@ -893,13 +894,18 @@ public class DBS extends Engine {
 	}
 
 	public static void printError(Throwable e) {
-		System.out.println("ERRO: " + e.getMessage());
+		e.printStackTrace();	
+		while (e.getCause() != null){
+			e = e.getCause();
+			e.printStackTrace();
+		};
 		
+		System.out.println("Resumo do(s) erro(s):");		
+		System.out.println("ERRO: " + e.getMessage());		
 		while (e.getCause() != null){
 			e = e.getCause();
 			System.out.println("Causa: " + e.getMessage());
 		};
-		//e.printStackTrace();
 	}
 
 }
