@@ -5,7 +5,49 @@ echo ==========================================
 echo Iniciando processo de commit e push...
 echo ==========================================
 
-REM Verifica se há alterações na working tree
+REM ==========================================
+REM 1) Lista as ultimas 8 tags alcancaveis
+REM    pelo branch atual (antes de qualquer coisa)
+REM ==========================================
+echo.
+echo ULTIMAS 8 TAGS ALCANCAVEIS PELO BRANCH ATUAL:
+echo ==========================================
+
+set "temp_tags=%temp%\tags_%random%.txt"
+git for-each-ref --merged HEAD --sort=-v:refname --count=8 --format="%%(refname:short)|%%(subject)|%%(creatordate:short)" refs/tags > "%temp_tags%"
+
+if not exist "%temp_tags%" (
+    echo Nenhuma tag encontrada.
+    goto :apos_listar_tags_inicial
+)
+
+set idx=0
+for /f "usebackq tokens=1,2,3 delims=|" %%a in ("%temp_tags%") do (
+    set "linha_!idx!=%%a - %%b (%%c)"
+    set /a idx+=1
+)
+
+if !idx! EQU 0 (
+    echo Nenhuma tag alcancavel pelo branch atual.
+    del "%temp_tags%" >nul 2>&1
+    goto :apos_listar_tags_inicial
+)
+
+set /a idx-=1
+for /l %%i in (!idx!,-1,0) do (
+    echo !linha_%%i!
+)
+
+del "%temp_tags%" >nul 2>&1
+
+:apos_listar_tags_inicial
+echo.
+echo ==========================================
+echo.
+
+REM ==========================================
+REM 2) Verifica se ha alteracoes na working tree
+REM ==========================================
 git status --porcelain | findstr . >nul
 if errorlevel 1 (
     echo NENHUMA ALTERACAO NA WORKING TREE.
@@ -19,6 +61,9 @@ if errorlevel 1 (
     if errorlevel 1 (
         echo AVISO: origin/!branch_atual! nao existe localmente.
         echo Rode: git fetch origin
+        echo.
+        echo Aguardando 5 segundos para fechar...
+        timeout /t 5 /nobreak >nul
         goto :eof
     )
 
@@ -28,6 +73,9 @@ if errorlevel 1 (
 
     if "!commits_pendentes!"=="0" (
         echo Nenhum commit pendente de envio no branch !branch_atual!.
+        echo.
+        echo Aguardando 5 segundos para fechar...
+        timeout /t 5 /nobreak >nul
         goto :eof
     )
 
@@ -43,8 +91,12 @@ if errorlevel 1 (
             echo ERRO: falha no push do branch !branch_atual!.
             echo ==========================================
             pause
+            goto :eof
         )
     )
+    echo.
+    echo Aguardando 5 segundos para fechar...
+    timeout /t 5 /nobreak >nul
     goto :eof
 )
 
@@ -82,39 +134,6 @@ if errorlevel 1 (
     goto :fim
 )
 
-echo.
-echo ULTIMAS 8 TAGS ALCANCAVEIS PELO BRANCH ATUAL:
-echo ==========================================
-
-REM Lista as ultimas 8 tags alcancaveis pelo HEAD atual (ignora tags de outras linhas)
-set "temp_tags=%temp%\tags_%random%.txt"
-git for-each-ref --merged HEAD --sort=-v:refname --count=8 --format="%%(refname:short)|%%(subject)|%%(creatordate:short)" refs/tags > "%temp_tags%"
-
-if not exist "%temp_tags%" (
-    echo Nenhuma tag encontrada.
-    goto :apos_listar_tags
-)
-
-set idx=0
-for /f "usebackq tokens=1,2,3 delims=|" %%a in ("%temp_tags%") do (
-    set "linha_!idx!=%%a - %%b (%%c)"
-    set /a idx+=1
-)
-
-if !idx! EQU 0 (
-    echo Nenhuma tag alcancavel pelo branch atual.
-    del "%temp_tags%" >nul 2>&1
-    goto :apos_listar_tags
-)
-
-set /a idx-=1
-for /l %%i in (!idx!,-1,0) do (
-    echo !linha_%%i!
-)
-
-del "%temp_tags%" >nul 2>&1
-
-:apos_listar_tags
 echo.
 echo ==========================================
 echo.
