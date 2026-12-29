@@ -130,10 +130,15 @@ public class SubBlockConcretizer2 {
 			if (lowerPattern.startsWith("@query=") || lowerPattern.startsWith("@query{")) {
 
 				String subSQL = matcher.group("sql");
-				String connId = Util.ifNull(matcher.group("conn"), performer.getConcreteConnectionId(context));
+				String connId = matcher.group("conn");
+				if (connId == null) {
+					if (performer != null)
+						connId = performer.getConcreteConnectionId(context);
+					else
+						throw new RuntimeException("Não foi identificada a conexão para a subquery");
+				}
 
-				ds = performer.subquery(connId, subSQL, performer);
-				performer.setPreviousSubqueryResult(ds);
+				ds = performer.subquery(connId, subSQL);
 
 //				previousQueryResult = queryResult;
 				hasPreviousQuery = true;
@@ -207,7 +212,8 @@ public class SubBlockConcretizer2 {
 	private String getSubqueryFieldValues(Record record, String field, boolean isNative, String colSeparator) {
 		if (field != null) {
 			Field f = record.getField(field);
-			String r = main.getFieldValue(record, f, isNative, !isNative);
+			//String r = main.getFieldValue(record, f, isNative, !isNative);
+			String r = getFieldValue(record, f, isNative);
 			return r;
 		} else {
 			String r = "";

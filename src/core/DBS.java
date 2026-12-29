@@ -75,7 +75,7 @@ public class DBS extends Engine {
 	public Logger logger;
 
 	@Deprecated
-	protected StringConcretizer connectionConcretizer = new StringConcretizer(this);
+	protected StringConcretizer connectionConcretizer = new StringConcretizer(this, false);
 	
 	public DBS(String[] args) {
 		mainArgs = args;

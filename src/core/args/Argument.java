@@ -3,7 +3,7 @@ package core.args;
 import java.util.ArrayList;
 
 import core.DBS;
-import core.parsing.replace.StringConcretizer;
+import core.parsing.replace.SubBlockConcretizer;
 import util.Util;
 import util.logical.Check;
 
@@ -65,11 +65,11 @@ public class Argument {
 			System.out.println("\"" + label() + "\" => Não existe lista de valores");
 	}
 
-	public void obtainArg(UndefinedArgAction undefinedAction, StringConcretizer concretizer) {
+	public void obtainArg(UndefinedArgAction undefinedAction) {
 		if (useDefault) {
 			if (defaultValue == null)
 				throw new RuntimeException("Não foi definido valor default para o argumento " + name);
-			applyDefaultValue(concretizer);
+			applyDefaultValue();
 			return;
 		}
 
@@ -109,8 +109,9 @@ public class Argument {
 	private void internalRequestArg() {
 
 		String defaultExp = "";
-		if (defaultValue != null) {
-			defaultExp = " (default " + defaultValue + ")";
+		String dv = getDefaultValue();
+		if (dv != null) {
+			defaultExp = " (default " + dv + ")";
 		}
 
 		showDescriptions();
@@ -121,18 +122,18 @@ public class Argument {
 		value = DBS.inputQuery("Informe o valor para o argumento \"" + label() + "\"" + defaultExp + ": ");
 		origin = Origin.USER;
 
-		if (defaultValue != null) {
+		if (dv != null) {
 			if ((value == null) || ("".equals(value))) {
-				System.out.println("Assumido valor default " + defaultValue);
-				value = defaultValue;
+				System.out.println("Assumido valor default " + dv);
+				value = dv;
 				origin = Origin.DEFAULT;
 			}
 		}
 	}
 
-	public String getValue(UndefinedArgAction undefinedAction, StringConcretizer concretizer) {
+	public String getValue(UndefinedArgAction undefinedAction) {
 		if (value == null)
-			obtainArg(undefinedAction, concretizer);
+			obtainArg(undefinedAction);
 		return value;
 	}
 
@@ -183,20 +184,14 @@ public class Argument {
 		return origin;
 	}
 
-	public void applyDefaultValue(StringConcretizer concretizer) {
-		value = processValueIfNeeded(defaultValue, concretizer);
-		origin = Origin.DEFAULT;
+	public void applyDefaultValue() {
+		value = getDefaultValue();
+		origin = Origin.DEFAULT;		
 	}
 
-	private String processValueIfNeeded(String exp, StringConcretizer concretizer) {
-		if (exp.startsWith("@query"))
-			return resolveExp(exp, concretizer);
-
-		return exp;
-	}
-
-	private String resolveExp(String exp, StringConcretizer concretizer) {
-		return concretizer.concretizeAll(exp);
+	private String resolveExp(String exp) {
+		SubBlockConcretizer s = new SubBlockConcretizer(program, false);
+		return s.concretizeBlocks(exp, null);
 	}
 
 	public boolean shouldIgnore() {
@@ -211,4 +206,10 @@ public class Argument {
 		descriptions.add(desc);
 	}
 
+	public String getDefaultValue() {
+		if (defaultValue.startsWith("@query"))
+			defaultValue = resolveExp(defaultValue);
+		return defaultValue;		
+	}
+	
 }

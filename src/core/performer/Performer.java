@@ -742,7 +742,7 @@ public abstract class Performer implements SlavePerformer, SavePointRestoreable 
 
 	protected Object queryAsSingleValue(String connectionId, String sql)
 			throws SQLException, IOException, ParseException {
-		DataSet rs = query(connectionId, sql, this);
+		DataSet rs = query(connectionId, sql);
 		if (rs.next()) {
 			Object r = rs.currentRecord().getValue(1);
 			if (rs.next())
@@ -754,7 +754,7 @@ public abstract class Performer implements SlavePerformer, SavePointRestoreable 
 	}
 
 	public Record queryAsSingleRow(String connectionId, String sql) throws SQLException, IOException, ParseException {
-		DataSet ds = query(connectionId, sql, this);
+		DataSet ds = query(connectionId, sql);
 		Record r = null;
 			while (ds.next()) {
 			if (r != null)
@@ -765,7 +765,7 @@ public abstract class Performer implements SlavePerformer, SavePointRestoreable 
 		return r;
 	}
 
-	protected DataSet query(String connectionId, String sql, Performer invoker) {
+	protected DataSet query(String connectionId, String sql) {
 
 		DBSConnection conn = getProgram().getConnection(connectionId);
 
@@ -785,8 +785,8 @@ public abstract class Performer implements SlavePerformer, SavePointRestoreable 
 		return r;
 	}
 
-	public DataSet subquery(String connId, String sql, Performer invoker) {
-		DataSet r = query(connId, sql, invoker);
+	public DataSet subquery(String connId, String sql) {
+		DataSet r = query(connId, sql);
 		setPreviousSubqueryResult(r);
 		return r;
 	}
@@ -1291,7 +1291,7 @@ public abstract class Performer implements SlavePerformer, SavePointRestoreable 
 	protected DataSet queryDataSet(String sql, Performer invoker, Context context) throws SQLException, IOException {
 		Date t = new Date();
 		String connId = getConcreteConnectionId(context);
-		DataSet r = query(connId, sql, this);
+		DataSet r = query(connId, sql);
 		r.setInvokerData(sql, context, invoker.getAlias());
 		println("Consulta realizada em " + Util.elapsedTimeText(t));
 		System.out.println();

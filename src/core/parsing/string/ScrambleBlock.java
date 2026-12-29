@@ -6,7 +6,7 @@ import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class ScrambleBlock implements Block {
+public class ScrambleBlock implements TextBlock {
 
 	private StringBlock content;
 

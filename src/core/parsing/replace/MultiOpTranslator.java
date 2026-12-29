@@ -3,7 +3,7 @@ package core.parsing.replace;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import core.parsing.string.Block;
+import core.parsing.string.TextBlock;
 import core.parsing.string.ScrambleBlock;
 import util.Util;
 
@@ -18,7 +18,7 @@ public class MultiOpTranslator {
 	private static Pattern mainPattern = Pattern.compile(regexMultiOp, Pattern.DOTALL
 			| Pattern.MULTILINE | Pattern.CASE_INSENSITIVE);
 
-	public static void translate(final Block sql) {
+	public static void translate(final TextBlock sql) {
 
 		Matcher matcher = mainPattern.matcher(sql.toString());
 
@@ -100,9 +100,9 @@ public class MultiOpTranslator {
 			
 			String opg = op.replace("=", "");
 
-			Block exp = newStringBuilder();
+			TextBlock exp = newStringBuilder();
 			for (int i = 0; i < fs1.length; i++) {
-				Block sub = newStringBuilder();
+				TextBlock sub = newStringBuilder();
 				for (int j = 0; j <= i; j++) {
 					String s = null;
 					if (i != j)
@@ -134,7 +134,7 @@ public class MultiOpTranslator {
 
 	}
 
-	private static Block newStringBuilder() {
+	private static TextBlock newStringBuilder() {
 		return new ScrambleBlock();
 	}
 

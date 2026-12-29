@@ -6,25 +6,35 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import core.DBS;
 import core.args.UndefinedArgAction;
 import core.dataset.DataSet;
 import core.dataset.Field;
 import core.dataset.Record;
-import core.parsing.string.Block;
+import core.parsing.Concretizer;
+import core.parsing.string.TextBlock;
+import core.parsing.string.StringBlock;
 import core.performer.Context;
+import core.performer.DBSConnection;
 import core.performer.Performer;
 import util.Colls;
-import util.Util;
 
-public class SubBlockConcretizer {
+public class SubBlockConcretizer extends Concretizer {
 
-	private StringConcretizer main;
+	private StringConcretizer main = null;
+	private DBS program = null;
 
-	public SubBlockConcretizer(StringConcretizer main) {
+	public SubBlockConcretizer(Performer performer, StringConcretizer main, boolean forSQL) {
+		super(performer, forSQL);
 		this.main = main;
 	}
 
-	private void concretizeMultiOpTranslation(Block sql) {
+	public SubBlockConcretizer(DBS program, boolean forSQL) {
+		super(null, forSQL);
+		this.program = program;
+	}
+
+	private void concretizeMultiOpTranslation(TextBlock sql) {
 		if (!sql.contains("@$", true))
 			return;
 
@@ -33,17 +43,16 @@ public class SubBlockConcretizer {
 	}
 
 	public static final String regexSubQuery = "@query(=(?<conn>.*))?"
-			+ "\\{(?<sql>[^\\}]*)\\}(\\[(?<qfield>.*)\\])?(::(native|\\.))?" 
+			+ "\\{(?<sql>[^\\}]*)\\}(\\[(?<qfield>.*)\\])?(::(native|\\.))?"
 			+ "|(@previousquery|@prevquery)(\\[(?<pqfield>.*)\\])?";
 
 	private static final Pattern patternSubQuery = Pattern.compile(regexSubQuery,
 			Pattern.DOTALL | Pattern.MULTILINE | Pattern.CASE_INSENSITIVE);
 
-	private void concretizeSubQuery(Block sql, Performer performer, Context context) {
-//		if (!concretizeSubqueries)
+	private void concretizeSubQuery(TextBlock sql, Context context) {
+//		if (performer == null)
 //			return;
-		if (performer == null)
-			return;
+
 		if (!sql.contains("@query") && !sql.contains("@previousquery"))
 			return;
 
@@ -64,10 +73,16 @@ public class SubBlockConcretizer {
 			if (lowerPattern.startsWith("@query=") || lowerPattern.startsWith("@query{")) {
 
 				String subSQL = matcher.group("sql");
-				String connId = Util.ifNull(matcher.group("conn"), performer.getConcreteConnectionId(context));
+				String connId = matcher.group("conn");
 
-				ds = performer.subquery(connId, subSQL, performer);
-				performer.setPreviousSubqueryResult(ds);
+				if (connId == null) {
+					if (performer != null)
+						connId = performer.getConcreteConnectionId(context);
+					else
+						throw new RuntimeException("Não foi identificada a conexão para a subquery");
+				}
+
+				ds = subquery(subSQL, connId);
 
 //				previousQueryResult = queryResult;
 				hasPreviousQuery = true;
@@ -93,16 +108,29 @@ public class SubBlockConcretizer {
 
 			boolean isNative = lowerPattern.endsWith("::native") || lowerPattern.endsWith("::.");
 
-			String rowSep = performer.getSubqueryRowSeparator();
-			String colSep = performer.getSubqueryColumnSeparator();
+			String rowSep = "\n";
+			String colSep = ", ";
+			if (performer != null) {
+				rowSep = performer.getSubqueryRowSeparator();
+				colSep = performer.getSubqueryColumnSeparator();
+			}
 			concretizeSubqueryResult(sql, found, ds, field, isNative, rowSep, colSep);
 
 		}
 
 	}
 
-	private void concretizeSubqueryResult(Block sql, String substring, DataSet result, String field,
-			boolean isNative, String rowSeparator, String colSeparator) {
+	private DataSet subquery(String subSQL, String connId) {
+		if (performer != null)
+			return performer.subquery(connId, subSQL);
+		else {
+			DBSConnection conn = program.getConnection(connId);
+			return conn.query(subSQL, null);
+		}
+	}
+
+	private void concretizeSubqueryResult(TextBlock sql, String substring, DataSet result, String field, boolean isNative,
+			String rowSeparator, String colSeparator) {
 		// field = null >> todos os campos
 		int cols = 1;
 		if (field == null)
@@ -141,22 +169,19 @@ public class SubBlockConcretizer {
 	private String getSubqueryFieldValues(Record record, String field, boolean isNative, String colSeparator) {
 		if (field != null) {
 			Field f = record.getField(field);
-			String r = main.getFieldValue(record, f, isNative, !isNative);
-			return r;
-		} else {
-			String r = "";
-			for (Field f : record.getFields()) {
-				String s = main.getFieldValue(record, f, isNative, !isNative);
-				if (!"".equals(r))
-					r += colSeparator;
-				r += s;
-			}
+			String r = getFieldValue(record, f, isNative);
 			return r;
 		}
-	}
 
-	private static String getSubqueryFieldValues(DataSet result, String field, String colSeparator) {
-		throw new RuntimeException("ainda não implementado");
+		String r = "";
+		for (Field f : record.getFields()) {
+			String s = getFieldValue(record, f, isNative);
+			if (!"".equals(r))
+				r += colSeparator;
+			r += s;
+		}
+		return r;
+
 	}
 
 	public static final String regexCondBlock = "@(?<type>if\\([^)]*\\)|ifhas|ifhasany)\\{(?<ifblock>[^}]*)\\}(?:@else\\{(?<elseblock>[^}]*)\\})?";
@@ -164,7 +189,7 @@ public class SubBlockConcretizer {
 	private static final Pattern patternCondBlock = Pattern.compile(regexCondBlock,
 			Pattern.DOTALL | Pattern.MULTILINE | Pattern.CASE_INSENSITIVE);
 
-	private void concretizeConditionalBlocks(Block sql, Context context) {
+	private void concretizeConditionalBlocks(TextBlock sql, Context context) {
 
 		sql.replace(patternCondBlock, (matcher) -> {
 			String type = matcher.group("type");
@@ -193,9 +218,10 @@ public class SubBlockConcretizer {
 	}
 
 	private String activatedConditionalBlock(String type, String ifblock, String elseblock, Context context) {
-		Block ifb = main.newStringBuilder(ifblock);
-		main.concretizeReferences(ifb, context, UndefinedArgAction.NULL); // precisa ser NULL, pra identificar
-																			// argumentos indefinidos
+		TextBlock ifb = newStringBuilder(ifblock);
+		if (main != null)
+			main.concretizeReferences(ifb, context, UndefinedArgAction.NULL); 
+				// precisa ser NULL, pra identificar argumentos indefinidos
 
 		if (type.equalsIgnoreCase("ifhas") || type.equalsIgnoreCase("ifhasany")) {
 			List<String> nulls = listRefsByNullCondition(ifb.history().getReplacements(), true, false);
@@ -239,39 +265,45 @@ public class SubBlockConcretizer {
 		return type.substring(start + 1, end);
 	}
 
-	public void concretizeBlocks(Block sql, Performer performer, Context context) {
+	public void concretizeBlocks(TextBlock sql, Context context) {
 		concretizeMultiOpTranslation(sql);
-		concretizeConditionalBlocks(sql, context);
-		concretizeSubQuery(sql, performer, context);
+		if (main != null)
+			concretizeConditionalBlocks(sql, context);
+		concretizeSubQuery(sql, context);
 		concretizeLiteralBlocks(sql);
 	}
 
+	public String concretizeBlocks(String sql, Context context) {
+		TextBlock b = new StringBlock(sql);
+		concretizeBlocks(b, context);
+		return b.toString();
+	}
+
 	public static final String regexLiteralBlock = "@literal\\{(?<content>[^}]*)\\}";
-	
+
 	private static final Pattern patternLiteralBlock = Pattern.compile(regexLiteralBlock,
 			Pattern.DOTALL | Pattern.MULTILINE | Pattern.CASE_INSENSITIVE);
-	
+
 	private Map<String, String> scrambleMap = new HashMap<>();
-	
-	public void scrambleLiteralBlocks(Block sql) { 
+
+	public void scrambleLiteralBlocks(TextBlock sql) {
 		sql.replace(patternLiteralBlock, (matcher) -> {
 			String content = matcher.group("content");
 			String key = generateScrambleKey();
 			scrambleMap.put(key, content);
 			return key;
 		});
-		
+
 	}
-	
-	void concretizeLiteralBlocks(Block sql) { 
+
+	void concretizeLiteralBlocks(TextBlock sql) {
 		sql.replace(patternLiteralBlock, (matcher) -> {
 			String content = matcher.group("content");
 			return content;
 		});
-		
+
 	}
-	
-	
+
 	private String generateScrambleKey() {
 		String r = null;
 		int i = 1;
@@ -280,18 +312,32 @@ public class SubBlockConcretizer {
 			r = "##_SCRAMBLE_" + rand + "_SCRAMBLE_##";
 			i++;
 		} while (scrambleMap.get(r) != null && i < 500);
-		
+
 		if (i >= 500)
 			throw new RuntimeException("Erro interno. Repetição de chave SCRAMBLE");
 
 		return r;
 	}
 
-	public void unscrambleLiteralBlocks(Block sql) {
+	public void unscrambleLiteralBlocks(TextBlock sql) {
 		for (String key : scrambleMap.keySet()) {
 			String content = scrambleMap.get(key);
 			sql.replace(key, content);
 		}
-	}	
+	}
 
+	public String getFieldValue(Record record, Field field, boolean isNative) {
+		if (record != null) {
+			return record.valueAsString(field, getLanguage(), forSQL);
+		} else {
+			if (forSQL)
+				return "null";
+			else
+				return "";
+		}
+
+	}
+
+	
 }
+

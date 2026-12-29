@@ -1529,7 +1529,7 @@ COMO FUNCIONA:
       pode ser usada a cláusula @query (vide mais adiante).
       
 	Ex.:
- 		$ARG_DEFAULT_VALUE ref_med = @query{tlm.ref_medicao_str(ultimo_dia(1))}
+ 		$ARG_DEFAULT_VALUE ref_med = @query=conn.conf{tlm.ref_medicao_str(ultimo_dia(1))}
  		
  	Neste caso, o DBS irá resolver a expressão tlm.ref_medicao_str(ultimo_dia(1)) no BD, 
  		e usar o seu resultado como efetivo valor default.

@@ -14,13 +14,11 @@ import core.dataset.Record;
 import core.file.FileDataSet;
 import core.file.FileListDataSet;
 import core.parsing.Concretizer;
-import core.parsing.string.Block;
-import core.parsing.string.ScrambleBlock;
+import core.parsing.string.TextBlock;
 import core.parsing.string.Transaction;
 import core.performer.Context;
 import core.performer.Performer;
 import core.performer.TargetPerformer;
-import core.sql.DefaultLanguage;
 import core.sql.Language;
 import util.Getable;
 import util.Util;
@@ -36,44 +34,48 @@ public class StringConcretizer extends Concretizer {
 	private String replPrefix = "";
 //	private boolean concretizePostFix = false;
 
-	public boolean forSQL = true;
-
 	public boolean parseControlChars = false;
 
 	private DBS program;
 
 	private Macro engine;
 
-	private Language language;
-
-	private SubBlockConcretizer subBlock = new SubBlockConcretizer(this);
+	private SubBlockConcretizer subBlock;
 
 //	public boolean createArgs = false;
 
-	public void setLanguage(Language language) {
-		this.language = language;
+	protected boolean recursiveReference = false;
+	
+	public boolean isRecursiveReference() {
+		return recursiveReference;
 	}
 
-	public StringConcretizer(DBS program) {
-		super(null);
+	public void setRecursiveReference(boolean recursiveReference) {
+		this.recursiveReference = recursiveReference;
+	}
+
+	public StringConcretizer(DBS program, boolean forSQL) {
+		super(null, forSQL);
 		this.program = program;
-		this.forSQL = false;
+		subBlock = new SubBlockConcretizer(program, forSQL);
+		subBlock.setLanguage(getLanguage()); 
 	}
 
 	public StringConcretizer(Macro engine, Performer performer, boolean forSQL) {
-		super(performer);
+		super(performer, forSQL);
 		this.program = engine.getProgram();
 		this.engine = engine;
-		this.forSQL = forSQL;
+		subBlock = new SubBlockConcretizer(performer, this, forSQL);
+		subBlock.setLanguage(getLanguage()); 
+	}
+	
+	@Override
+	public void setLanguage(Language lang) {
+		super.setLanguage(lang);
+		subBlock.setLanguage(lang);
 	}
 
-	public Language getLanguage() {
-		if (language == null)
-			language = new DefaultLanguage();
-		return language;
-	}
-
-	private void concretizeFieldsByAliasAndIndex(Block sql, String prefix, Record record, Context context) {
+	private void concretizeFieldsByAliasAndIndex(TextBlock sql, String prefix, Record record, Context context) {
 		if (record == null)
 			return;
 		String alias = record.getAlias();
@@ -82,7 +84,7 @@ public class StringConcretizer extends Concretizer {
 		concretizeFieldsByIndex(sql, prefix + alias + ".", record, context);
 	}
 
-	private void concretizeFieldsByIndex(Block sql, String prefix, Record record, Context context) {
+	private void concretizeFieldsByIndex(TextBlock sql, String prefix, Record record, Context context) {
 		if (record == null)
 			return;
 
@@ -104,7 +106,7 @@ public class StringConcretizer extends Concretizer {
 		}
 	}
 
-	private void concretizeCrossFieldsAll(Block sql, String prefix, Record record) {
+	private void concretizeCrossFieldsAll(TextBlock sql, String prefix, Record record) {
 		if (performer == null)
 			return;
 		if (record == null)
@@ -158,12 +160,12 @@ public class StringConcretizer extends Concretizer {
 		return pkFields;
 	}
 
-	static boolean containsIgnoreCase(Block sb, String s) {
+	static boolean containsIgnoreCase(TextBlock sb, String s) {
 		boolean r = sb.contains(s, true);
 		return r;
 	}
 
-	private void concretizeInvokerData(Block sql, Context context) {
+	private void concretizeInvokerData(TextBlock sql, Context context) {
 		if (performer == null)
 			return;
 		if (context == null)
@@ -177,11 +179,11 @@ public class StringConcretizer extends Concretizer {
 		concretizeDataSetAttributes(sql, context);
 		concretizeRecordAttributes(sql, context.record);
 
-		concretizeContextData(sql, performer, context, "@#");
-		concretizeContextData(sql, performer, context, refSymbol);
+		concretizeContextData(sql, context, "@#");
+		concretizeContextData(sql, context, refSymbol);
 
-		concretizeConnectionAttributes(sql, performer, "@#");
-		concretizeConnectionAttributes(sql, performer, refSymbol);
+		concretizeConnectionAttributes(sql, "@#");
+		concretizeConnectionAttributes(sql, refSymbol);
 		concretizePrimaryKey(sql, refSymbol, context);
 		concretizeCrossFieldsAssignments(sql, refSymbol, context);
 		concretizeCrossFieldsAssignmentsWithAlias(sql, refSymbol, context);
@@ -190,7 +192,7 @@ public class StringConcretizer extends Concretizer {
 
 	}
 
-	private void concretizeContextData(Block sql, Performer performer, Context context, String prefix) {
+	private void concretizeContextData(TextBlock sql, Context context, String prefix) {
 		if (performer == null)
 			throw new RuntimeException("Bloco de execução não encontrado");
 
@@ -218,7 +220,7 @@ public class StringConcretizer extends Concretizer {
 		}
 	}
 
-	private void concretizeConnectionAttributes(Block sql, Performer performer, String prefix) {
+	private void concretizeConnectionAttributes(TextBlock sql, String prefix) {
 		if (performer == null)
 			return;
 
@@ -247,12 +249,12 @@ public class StringConcretizer extends Concretizer {
 
 	}
 
-	private void concretizeDataSetAttributes(Block sql, Context context) {
+	private void concretizeDataSetAttributes(TextBlock sql, Context context) {
 		concretizeDataSetAttributes(sql, context, "@#");
 		concretizeDataSetAttributes(sql, context, refSymbol);
 	}
 
-	private void concretizeDataSetAttributes(Block sql, Context context, String prefix) {
+	private void concretizeDataSetAttributes(TextBlock sql, Context context, String prefix) {
 		if (context == null)
 			return;
 		if (context.dataSet == null)
@@ -289,7 +291,7 @@ public class StringConcretizer extends Concretizer {
 				return;
 			String[] fieldsToFilter = performer.getFieldsToFilter(context);
 			int total = context.dataSet.getFieldCount();
-			Block sb = newStringBuilder();
+			TextBlock sb = newStringBuilder();
 			for (int i = 1; i <= total; i++) {
 				String name = context.dataSet.getFieldName(i);
 				if (containsIgnoreCase(fieldsToFilter, name))
@@ -322,12 +324,12 @@ public class StringConcretizer extends Concretizer {
 		return r;
 	}
 
-	private void concretizeRecordAttributes(Block sql, Record record) {
+	private void concretizeRecordAttributes(TextBlock sql, Record record) {
 		concretizeRecordAttributes(sql, record, "@#");
 		concretizeRecordAttributes(sql, record, refSymbol);
 	}
 
-	private void concretizeRecordAttributes(Block sql, Record record, String prefix) {
+	private void concretizeRecordAttributes(TextBlock sql, Record record, String prefix) {
 		if (record == null)
 			return;
 
@@ -337,7 +339,7 @@ public class StringConcretizer extends Concretizer {
 		}
 	}
 
-	private void concretizeFieldsByName(Block sql, String prefix, Context context) {
+	private void concretizeFieldsByName(TextBlock sql, String prefix, Context context) {
 		if (context == null)
 			return;
 		if (context.record == null)
@@ -349,7 +351,7 @@ public class StringConcretizer extends Concretizer {
 
 	}
 
-	private void concretizeFieldsByAliasAndName(Block sql, String prefix, Context context) {
+	private void concretizeFieldsByAliasAndName(TextBlock sql, String prefix, Context context) {
 		if (context == null)
 			return;
 		if (context.record == null)
@@ -364,7 +366,7 @@ public class StringConcretizer extends Concretizer {
 		} while (context != null);
 	}
 
-	private void concretizeFieldsByNameNoAlias(Block sql, String prefix, Context context) {
+	private void concretizeFieldsByNameNoAlias(TextBlock sql, String prefix, Context context) {
 		if (context == null)
 			return;
 		if (context.record == null)
@@ -374,7 +376,7 @@ public class StringConcretizer extends Concretizer {
 			concretizeField(sql, prefix, field, field.getName(), context);
 	}
 
-	private void concretizeFieldsByAliasAndName(Block sql, String prefix, Record record, Context context) {
+	private void concretizeFieldsByAliasAndName(TextBlock sql, String prefix, Record record, Context context) {
 		if (context == null)
 			return;
 
@@ -401,7 +403,7 @@ public class StringConcretizer extends Concretizer {
 		return Util.containsIgnoreCase(list, string);
 	}
 
-	private void concretizeRecordField(Block sql, String prefix, Field field, String fieldRef,
+	private void concretizeRecordField(TextBlock sql, String prefix, Field field, String fieldRef,
 			Record record) {
 		if (!contains(sql, prefix))
 			return;
@@ -411,7 +413,7 @@ public class StringConcretizer extends Concretizer {
 		concretizeWithPreAndPostFix(sql, record, field, fieldRef, prefix, "");
 	}
 
-	private void concretizeField(Block sql, String prefix, Field field, String fieldRef, Context context) {
+	private void concretizeField(TextBlock sql, String prefix, Field field, String fieldRef, Context context) {
 		if (!contains(sql, prefix))
 			return;
 		if (context == null)
@@ -420,14 +422,14 @@ public class StringConcretizer extends Concretizer {
 		concretizeWithPreAndPostFix(sql, context, field, fieldRef, prefix, "");
 	}
 
-	private void concretizeFieldWithLevel(Block sql, String prefix, Field field, String fieldRef,
+	private void concretizeFieldWithLevel(TextBlock sql, String prefix, Field field, String fieldRef,
 			Record record, Context context) {
 		int level = context.getLevelOf(record);
 		String postfix = "\\{" + level + "\\}";
 		concretizeWithPreAndPostFix(sql, record, field, fieldRef, prefix, postfix);
 	}
 
-	private void concretizeWithPreAndPostFix(Block sql, FieldValueSource source, Field field,
+	private void concretizeWithPreAndPostFix(TextBlock sql, FieldValueSource source, Field field,
 			String fieldRef, String prefix, String postfix) {
 
 		String fm = prefix + fieldRef + postfix;
@@ -460,11 +462,11 @@ public class StringConcretizer extends Concretizer {
 		}
 	}
 
-	private void replaceReference(Block sql, String s, String value) {
+	private void replaceReference(TextBlock sql, String s, String value) {
 		replaceIgnoreCase(sql, s, includePrefix(replPrefix, value));
 	}
 
-	private void concretizeCrossFieldsAssignmentsWithAlias(Block sql, String prefix, Context context) {
+	private void concretizeCrossFieldsAssignmentsWithAlias(TextBlock sql, String prefix, Context context) {
 		if (context == null)
 			return;
 		if (context.record == null)
@@ -479,7 +481,7 @@ public class StringConcretizer extends Concretizer {
 		} while (context != null);
 	}
 
-	private void concretizeCrossFieldsAllWithAlias(Block sql, String prefix, Context context) {
+	private void concretizeCrossFieldsAllWithAlias(TextBlock sql, String prefix, Context context) {
 
 		if (context == null)
 			return;
@@ -495,7 +497,7 @@ public class StringConcretizer extends Concretizer {
 		} while (context != null);
 	}
 
-	private void concretizeCrossFieldsAssignments(Block sql, String prefix, Context context) {
+	private void concretizeCrossFieldsAssignments(TextBlock sql, String prefix, Context context) {
 		if (context == null)
 			return;
 		if (context.record == null)
@@ -541,16 +543,16 @@ public class StringConcretizer extends Concretizer {
 		}
 	}
 
-	private boolean contains(Block sb, String s) {
+	private boolean contains(TextBlock sb, String s) {
 		return sb.contains(s);
 		// return contains(sb.getOriginalBuilder(), s);
 	}
 
-	private static void replaceIgnoreCase(Block sb, String from, String to) {
+	private static void replaceIgnoreCase(TextBlock sb, String from, String to) {
 		sb.replace(from, to, true, false);
 	}
 
-	private void concretizeFromSavedRecords(Block sql, Context context) {
+	private void concretizeFromSavedRecords(TextBlock sql, Context context) {
 		if (context == null)
 			return;
 		if (context.dataSet == null)
@@ -571,7 +573,7 @@ public class StringConcretizer extends Concretizer {
 		}
 	}
 
-	private void concretizeFromSavedRecord(Block sql, Context context, String recordName) {
+	private void concretizeFromSavedRecord(TextBlock sql, Context context, String recordName) {
 		if (context == null)
 			return;
 
@@ -587,14 +589,14 @@ public class StringConcretizer extends Concretizer {
 		}
 	}
 
-	private void concretizeRef(Block sql, String ref, Getable<String> g) {
+	private void concretizeRef(TextBlock sql, String ref, Getable<String> g) {
 		if (containsIgnoreCase(sql, ref)) {
 			String value = g.get();
 			replaceIgnoreCase(sql, ref, value);
 		}
 	}
 
-	private void concretizeVariables(Block sql, Macro engine) {
+	private void concretizeVariables(TextBlock sql, Macro engine) {
 		if (engine == null)
 			return;
 
@@ -614,7 +616,7 @@ public class StringConcretizer extends Concretizer {
 		}
 	}
 
-	private void concretizeSystemVars(Block sql, Macro engine) {
+	private void concretizeSystemVars(TextBlock sql, Macro engine) {
 		if (engine == null)
 			return;
 
@@ -642,7 +644,7 @@ public class StringConcretizer extends Concretizer {
 		}
 	}
 
-	private void concretizePrimaryKey(Block sql, String prefix, Context context) {
+	private void concretizePrimaryKey(TextBlock sql, String prefix, Context context) {
 		if (performer == null)
 			return;
 		if (context == null)
@@ -666,17 +668,17 @@ public class StringConcretizer extends Concretizer {
 //		Record record = null;
 //		if (context != null)
 //			record = context.record;
-		String pkc = getPrimaryKeyConditionAsAssignment(sql, performer, context);
+		String pkc = getPrimaryKeyConditionAsAssignment(sql, context);
 		return pkc;
 	}
 
-	private void concretizeAll(Block sql, Context context) {
+	private void concretizeAll(TextBlock sql, Context context) {
 
 		subBlock.scrambleLiteralBlocks(sql);
 
 		Transaction t = sql.newTransaction((s) -> s.contains("@"));
 		concretizeFileName(sql, context);
-		concretizeSubBlocks(sql, performer, context);
+		concretizeSubBlocks(sql, context);
 		concretizeFromSavedRecords(sql, context);
 		concretizeReferences(sql, context, Argument.undefinedAction);
 		if (performer != null)
@@ -688,13 +690,13 @@ public class StringConcretizer extends Concretizer {
 		subBlock.unscrambleLiteralBlocks(sql);
 	}
 
-	private void concretizeSubBlocks(Block sql, Performer performer, Context context) {
+	private void concretizeSubBlocks(TextBlock sql, Context context) {
 		if (!concretizeSubBlocks)
 			return;
-		subBlock.concretizeBlocks(sql, performer, context);
+		subBlock.concretizeBlocks(sql, context);
 	}
 
-	private void concretizeFileName(Block sql, Context context) {
+	private void concretizeFileName(TextBlock sql, Context context) {
 		if (context == null)
 			return;
 		if (context.dataSet == null)
@@ -709,7 +711,7 @@ public class StringConcretizer extends Concretizer {
 		}
 	}
 
-	void concretizeReferences(Block sql, Context context, UndefinedArgAction undefinedArgAction) {
+	void concretizeReferences(TextBlock sql, Context context, UndefinedArgAction undefinedArgAction) {
 		concretizeInvokerData(sql, context);
 		concretizeTableAttributes(sql, context);
 		concretizeArgs(sql, undefinedArgAction);
@@ -717,7 +719,7 @@ public class StringConcretizer extends Concretizer {
 		concretizeSystemVars(sql, engine);
 	}
 
-	private void concretizeTableAttributes(Block sql, Context context) {
+	private void concretizeTableAttributes(TextBlock sql, Context context) {
 		if (performer == null)
 			return;
 
@@ -751,22 +753,22 @@ public class StringConcretizer extends Concretizer {
 
 	public static final String regexVar = "(?<var>" + Pattern.quote("@#") + Util.regexIdentifier + ")";
 
-	private void clearUnkownVarReferences(Block sql) {
+	private void clearUnkownVarReferences(TextBlock sql) {
 		if (containsRegex(sql, regexVar))
 			replaceRegex(sql, regexVar, "");
 	}
 
-	private static void replaceRegex(Block sb, String regex, String replacement) {
+	private static void replaceRegex(TextBlock sb, String regex, String replacement) {
 		// TODO avaliar performance
 		Util.replaceRegex(sb.getOriginalBuilder(), regex, replacement);
 	}
 
-	private static boolean containsRegex(Block sb, String regex) {
+	private static boolean containsRegex(TextBlock sb, String regex) {
 		// TODO avaliar performance
 		return Util.containsRegex(sb.getOriginalBuilder(), regex);
 	}
 
-	private void concretizeArgs(Block sql, UndefinedArgAction action) {
+	private void concretizeArgs(TextBlock sql, UndefinedArgAction action) {
 
 		if (!containsIgnoreCase(sql, "@arg"))
 			return;
@@ -796,7 +798,7 @@ public class StringConcretizer extends Concretizer {
 		throw new RuntimeException("Argumento mal-formado: " + argPlaceHolder);
 	}
 
-	private void concretizeArgsByName(Block sql, UndefinedArgAction action) {
+	private void concretizeArgsByName(TextBlock sql, UndefinedArgAction action) {
 		final String regex = "@arg\\[[a-zA-Z0-9._ ]+\\]";
 		String[] as = sql.find(regex);
 		for (String placeHolder : as) {
@@ -807,7 +809,7 @@ public class StringConcretizer extends Concretizer {
 
 	}
 
-	private void concretizeArgByName(Block sql, UndefinedArgAction action, Argument arg) {
+	private void concretizeArgByName(TextBlock sql, UndefinedArgAction action, Argument arg) {
 		if (arg == null)
 			return; // foi ignorado
 
@@ -821,7 +823,7 @@ public class StringConcretizer extends Concretizer {
 		replaceIgnoreCase(sql, ref, v);
 	}
 
-	private void concretizeArgsByIndex(Block sql, UndefinedArgAction action) {
+	private void concretizeArgsByIndex(TextBlock sql, UndefinedArgAction action) {
 		for (int i = 1; i <= 50; i++) {
 			if (!containsIgnoreCase(sql, "@arg")) // evita ir até o fim do loop desnecessariamente
 				return;
@@ -833,7 +835,7 @@ public class StringConcretizer extends Concretizer {
 		}
 	}
 
-	private void concretizeArgByIndex(Block sql, int index, UndefinedArgAction action, Argument arg) {
+	private void concretizeArgByIndex(TextBlock sql, int index, UndefinedArgAction action, Argument arg) {
 		if (arg == null)
 			return; // foi ignorado
 
@@ -875,7 +877,7 @@ public class StringConcretizer extends Concretizer {
 
 		do {
 			prev = s;
-			Block sb = newStringBuilder(s);
+			TextBlock sb = newStringBuilder(s);
 			concretizeAll(sb, context);
 			s = sb.toString();
 			sb.setLength(0);
@@ -924,7 +926,7 @@ public class StringConcretizer extends Concretizer {
 
 		String s = text;
 
-		Block sb = newStringBuilder(s);
+		TextBlock sb = newStringBuilder(s);
 		concretizeArgs(sb, Argument.undefinedAction);
 		s = sb.toString();
 		sb.setLength(0);
@@ -933,37 +935,14 @@ public class StringConcretizer extends Concretizer {
 		return s;
 	}
 
-	String getFieldValue(Record record, Field field, boolean isNative, boolean forSQL) {
-		String r;
-
-		if (record != null) {
-			r = record.valueAsString(field, getLanguage(), forSQL);
-		} else {
-			if (forSQL)
-				r = "null";
-			else
-				r = "";
-		}
-
-		return r;
-	}
-
 	boolean concretizeAsBoolean(String booleanRef, Context context) {
-		Block sb = newStringBuilder(booleanRef);
+		TextBlock sb = newStringBuilder(booleanRef);
 		concretizeReferences(sb, context, Argument.undefinedAction);
 		Boolean b = parseAsBoolean(sb);
 		return b;
 	}
 
-	Block newStringBuilder(String s) {
-		return new ScrambleBlock(s);
-	}
-
-	Block newStringBuilder() {
-		return new ScrambleBlock();
-	}
-
-	private Boolean parseAsBoolean(Block sb) {
+	private Boolean parseAsBoolean(TextBlock sb) {
 		String s = sb.toString();
 		if (s.equals("null"))
 			return null;
@@ -1023,7 +1002,7 @@ public class StringConcretizer extends Concretizer {
 		return sqlAssignmentList(context, fields, " = ", " and ", fieldsToFilter);
 	}
 
-	public String getPrimaryKeyConditionAsAssignment(String sql, Performer performer, Context context) {
+	public String getPrimaryKeyConditionAsAssignment(String sql, Context context) {
 		String[] pkFieldNames = getPrimaryKeyFields(performer, context);
 		Field[] pkFields = context.extractFieldsByNames(pkFieldNames);
 
@@ -1031,7 +1010,7 @@ public class StringConcretizer extends Concretizer {
 		return r;
 	}
 
-	static void replaceFirst(Block sb, String from, String to) {
+	static void replaceFirst(TextBlock sb, String from, String to) {
 		// TODO avaliar performance
 		Util.replaceFirst(sb.getOriginalBuilder(), from, to);
 	}

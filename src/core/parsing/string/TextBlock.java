@@ -5,7 +5,7 @@ import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public interface Block {
+public interface TextBlock {
 
 	public StringBuilder getOriginalBuilder();
 	

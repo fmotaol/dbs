@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 
 import core.parsing.string.ScrambleBlock.BlockTransaction;
 
-public class StringBlock implements Block {
+public class StringBlock implements TextBlock {
 
 	private ChangeHistory history = new ChangeHistory();
 
