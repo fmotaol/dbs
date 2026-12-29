@@ -62,8 +62,8 @@ if errorlevel 1 (
         echo AVISO: origin/!branch_atual! nao existe localmente.
         echo Rode: git fetch origin
         echo.
-        echo Aguardando 5 segundos para fechar...
-        timeout /t 5 /nobreak >nul
+        echo Aguardando 10 segundos para fechar...
+        timeout /t 10 /nobreak >nul
         goto :eof
     )
 
@@ -74,8 +74,8 @@ if errorlevel 1 (
     if "!commits_pendentes!"=="0" (
         echo Nenhum commit pendente de envio no branch !branch_atual!.
         echo.
-        echo Aguardando 5 segundos para fechar...
-        timeout /t 5 /nobreak >nul
+        echo Aguardando 10 segundos para fechar...
+        timeout /t 10 /nobreak >nul
         goto :eof
     )
 
@@ -95,8 +95,8 @@ if errorlevel 1 (
         )
     )
     echo.
-    echo Aguardando 5 segundos para fechar...
-    timeout /t 5 /nobreak >nul
+    echo Aguardando 10 segundos para fechar...
+    timeout /t 10 /nobreak >nul
     goto :eof
 )
 
