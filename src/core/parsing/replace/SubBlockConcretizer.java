@@ -48,9 +48,9 @@ public class SubBlockConcretizer extends Concretizer {
 			MultiOpTranslator.translate(sql);
 	}
 
-	public static final String regexSubQuery = "@query(=(?<conn>.*))?"
+	public static final String regexSubQuery = "(@query|@q)(=(?<conn>.*))?"
 			+ "\\{(?<sql>[^\\}]*)\\}(\\[(?<qfield>.*)\\])?(::(native|\\.))?"
-			+ "|(@previousquery|@prevquery)(\\[(?<pqfield>.*)\\])?";
+			+ "|(@previousquery|@prevquery|@prevq)(\\[(?<pqfield>.*)\\])?";
 
 	private static final Pattern patternSubQuery = Pattern.compile(regexSubQuery,
 			Pattern.DOTALL | Pattern.MULTILINE | Pattern.CASE_INSENSITIVE);
@@ -59,7 +59,11 @@ public class SubBlockConcretizer extends Concretizer {
 //		if (performer == null)
 //			return;
 
-		if (!sql.contains("@query") && !sql.contains("@previousquery"))
+		if (!sql.contains("@query") && 
+			!sql.contains("@q") &&
+			!sql.contains("@previousquery") &&
+			!sql.contains("@prevquery") &&
+			!sql.contains("@prevq"))
 			return;
 
 		String field = null;
@@ -76,7 +80,8 @@ public class SubBlockConcretizer extends Concretizer {
 			String found = matcher.group(0);
 			String lowerPattern = found.toLowerCase();
 
-			if (lowerPattern.startsWith("@query=") || lowerPattern.startsWith("@query{")) {
+			if (lowerPattern.startsWith("@query=") || lowerPattern.startsWith("@query{") ||
+				lowerPattern.startsWith("@q=") || lowerPattern.startsWith("@q{")) {
 
 				String subSQL = matcher.group("sql");
 				String connId = matcher.group("conn");
@@ -84,7 +89,10 @@ public class SubBlockConcretizer extends Concretizer {
 				if (connId == null) {
 					if (performer != null)
 						connId = performer.getConcreteConnectionId(context);
-					else
+					else 
+						connId = program.mainConnectionId;
+					
+					if (connId == null)
 						throw new RuntimeException("Não foi identificada a conexão para a subquery");
 				}
 
@@ -97,7 +105,9 @@ public class SubBlockConcretizer extends Concretizer {
 				if (f != null)
 					field = f;
 
-			} else if (found.startsWith("@previousquery")) {
+			} else if (found.startsWith("@previousquery")||
+					found.startsWith("@prevquery")||
+					found.startsWith("@prevq")) {
 
 				if (!hasPreviousQuery)
 					throw new RuntimeException("Não existe query referida para @previousquery");

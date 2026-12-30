@@ -514,6 +514,8 @@ public class DBS extends Engine {
 	private HashMap<String, DBSConnection> connectionById = new HashMap<String, DBSConnection>();
 
 	private static DefaultConnection defaultConnection = new DefaultConnection();
+	
+	public String mainConnectionId = null; 
 
 	static DBSConnection getDefaultConnection() {
 		return defaultConnection;

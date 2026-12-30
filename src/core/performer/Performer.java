@@ -72,6 +72,14 @@ public abstract class Performer implements SlavePerformer, SavePointRestoreable 
 
 	private String alias;
 
+	public String getTemplateConnectionId() {
+		return templateConnectionId;
+	}
+
+	public void setTemplateConnectionId(String connId) {
+		this.templateConnectionId = connId;
+	}
+
 	public String getAlias() {
 		return alias;
 	}
@@ -916,6 +924,11 @@ public abstract class Performer implements SlavePerformer, SavePointRestoreable 
 
 	public void assignConfigVar(String var, String value) {
 
+		if (var.equalsIgnoreCase("CONNECTION")) {
+			setTemplateConnectionId(value);
+			return;
+		}
+		
 		if (var.equalsIgnoreCase("LABEL") || var.equalsIgnoreCase("PRINT")) {
 			labels.add(value);
 			return;

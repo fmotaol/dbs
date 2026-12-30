@@ -73,7 +73,7 @@ public class Argument {
 			return valueList;
 		
 		if (rawValueList != null) {
-			if (rawValueList.startsWith("@query"))
+			if (rawValueList.startsWith("@q"))
 				rawValueList = resolveExp(rawValueList);
 			
 			valueList = Util.splitByComma(rawValueList, true);
@@ -230,7 +230,7 @@ public class Argument {
 	}
 
 	public String getDefaultValue() {
-		if (defaultValue != null && defaultValue.startsWith("@query"))
+		if (defaultValue != null && defaultValue.startsWith("@q"))
 			defaultValue = resolveExp(defaultValue);
 		return defaultValue;		
 	}

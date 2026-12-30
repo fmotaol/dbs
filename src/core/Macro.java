@@ -34,7 +34,7 @@ public class Macro extends Engine implements Device, SavePointRestoreable {
 	private List<TargetPerformer> finalTargets = new ArrayList<TargetPerformer>();
 
 	private List<TargetPerformer> errorTargets = new ArrayList<TargetPerformer>();
-
+	
 	private void init() {
 		for (TargetPerformer t : initTargets) {
 			try {
@@ -132,6 +132,12 @@ public class Macro extends Engine implements Device, SavePointRestoreable {
 	}
 
 	public void assignConfigVar(String var, String value) {
+		
+		if (var.equalsIgnoreCase("CONNECTION")) {
+			program.mainConnectionId = value;
+			return;
+		}
+		
 		if (var.equalsIgnoreCase("RECURSIVE_REFERENCE")) {
 			boolean v = Boolean.parseBoolean(value);
 			program.recursiveReference = v;

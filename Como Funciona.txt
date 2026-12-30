@@ -765,6 +765,10 @@ COMO FUNCIONA:
   
     @query=db1.conf{select nome from dof_usuario where matricula = 123}
     
+    Pode-se usar a palavar "query" ou simplesmente "q":
+    
+    @q=db1.conf{select nome from dof_usuario where matricula = 123}
+    
   Quando encontrado este comando, o parser irá identificar (ou criar) a conexão descrita em 
   db.conf, executar a query interna às chaves { }, e devolver o resultado no lugar do comando 
   inteiro, para logo em seguida executar o comando ou consulta original.
@@ -773,6 +777,10 @@ COMO FUNCIONA:
   refira seja a mesma do contexto atual:
   
     @query{select nome from dof_usuario where matricula = 123}
+    
+    Ou:
+
+    @q{select nome from dof_usuario where matricula = 123}
   
   Também é permitido o uso de referências a campos, como no exemplo:
      
@@ -799,7 +807,7 @@ COMO FUNCIONA:
   de exemplo abaixo:
   	
   	@prevquery[matricula]
-  	(ou @previousquery[matricula])
+  	(ou @previousquery[matricula], ou ainda @prevq[matricula])
   	
   	Neste caso, será extraído o valor do campo "matricula" da subquery.
   	
@@ -1470,6 +1478,18 @@ COMO FUNCIONA:
   sessões #source, #target e #macro
   
   Nota: no caso de declaradas em #macro, valem para todas as outras sessões.
+  
+    $CONNECTION: identifica a conexão associada ao bloco em questão (nos casos de #source e #target), ou a 
+    conexão padrão (default) associada à #macro. É exatamente o mesmo que identificar a conexão com "=" após
+    a cláusula de abertura do bloco (ex):
+    
+       #source = db1.conf
+       
+       Equivale a dizer:
+       
+       #source
+       
+       $CONNECTION = db1.conf
 
     $RECURSIVE_REFERENCE: permite que valores internos de campos, sobretudo do tipo texto, contenham
     novas referências que serão interpretadas pelo DBS (@campos, @argumentos, etc.)
@@ -1527,7 +1547,7 @@ COMO FUNCIONA:
     	$ARG_DEFAULT_VALUE dbdest = Maya-R1
     	
     NOTA: Podem ser usadas expressões a serem resolvidas no banco de dados. Por exemplo,
-      pode ser usada a cláusula @query (vide mais adiante).
+      pode ser usada a cláusula @query ou @q (vide mais adiante).
       
 	Ex.:
  		$ARG_DEFAULT_VALUE ref_med = @query=conn.conf{ select tlm.ref_medicao_str(ultimo_dia(1)) }
@@ -1554,10 +1574,13 @@ COMO FUNCIONA:
     	$ARG_VALUE_LIST dbsource = Maya-P, Maya-R1, Maya-R2
 
     NOTA: Assim como o default value, também podem ser usadas expressões em select para o BD, tal como a
-      a cláusula @query:
+      a cláusula @query ou @q:
       
 	Ex.:
- 		$ARG_VALUE_LIST unidade = @query=conn.conf{ select sigla from cad.ur }
+ 		$ARG_VALUE_LIST unidade = @q{ select sigla from cad.ur }
+ 		
+ 		Obs: não sendo informada a conexão, ele presume a conexão default da macro, se existir.
+ 		
  		
  	Neste caso, o DBS irá resolver buscar a lista de UR's no BD, para preencher a lista
  		de valores permitidos.
