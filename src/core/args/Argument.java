@@ -17,9 +17,10 @@ public class Argument {
 
 	private String value = null;
 
-	public String[] valueList = null;
+	private String rawValueList = null;
+	private String[] valueList = null;
 
-	public String defaultValue = null;
+	private String defaultValue = null;
 
 	public boolean useDefault = false;
 
@@ -42,9 +43,10 @@ public class Argument {
 	}
 
 	public boolean allowedValue(String value, boolean informError) {
-		if (valueList == null)
+		String[] vl = getValueList();
+		if (vl == null)
 			return true;
-		boolean r = Util.contains(valueList, value);
+		boolean r = Util.contains(vl, value);
 		if (!r && informError) {
 			System.out.println("Valor " + value + " não permitido em " + name);
 			System.out.println();
@@ -59,10 +61,24 @@ public class Argument {
 	}
 
 	public void describeValueList() {
-		if (valueList != null)
-			System.out.println("\"" + label() + "\" => Valores possíveis: " + Util.concat(valueList, ", "));
+		String[] vl = getValueList();
+		if (vl != null)
+			System.out.println("\"" + label() + "\" => Valores possíveis: " + Util.concat(vl, ", "));
 		else
 			System.out.println("\"" + label() + "\" => Não existe lista de valores");
+	}
+
+	public String[] getValueList() {
+		if (valueList != null)
+			return valueList;
+		
+		if (rawValueList != null) {
+			if (rawValueList.startsWith("@query"))
+				rawValueList = resolveExp(rawValueList);
+			
+			valueList = Util.splitByComma(rawValueList, true);
+		}
+		return valueList;
 	}
 
 	public void obtainArg(UndefinedArgAction undefinedAction) {
@@ -116,7 +132,7 @@ public class Argument {
 
 		showDescriptions();
 
-		if (valueList != null)
+		if (getValueList() != null)
 			describeValueList();
 
 		value = DBS.inputQuery("Informe o valor para o argumento \"" + label() + "\"" + defaultExp + ": ");
@@ -191,9 +207,16 @@ public class Argument {
 
 	private String resolveExp(String exp) {
 		SubBlockConcretizer s = new SubBlockConcretizer(program, false);
+		s.setColumnSeparator("\t");
+		s.setRowSeparator(", ");
 		return s.concretizeBlocks(exp, null);
 	}
 
+//	private String resolveListExp(String exp) {
+//		SubBlockConcretizer s = new SubBlockConcretizer(program, false);
+//		return s.concretizeBlocks(exp, null);
+//	}
+	
 	public boolean shouldIgnore() {
 		return isUndefined() && undefinedAction == UndefinedArgAction.IGNORE;
 	}
@@ -207,9 +230,25 @@ public class Argument {
 	}
 
 	public String getDefaultValue() {
-		if (defaultValue.startsWith("@query"))
+		if (defaultValue != null && defaultValue.startsWith("@query"))
 			defaultValue = resolveExp(defaultValue);
 		return defaultValue;		
+	}
+
+	public void setValueList(String value) {
+		rawValueList = value;
+	}
+
+	public String getRawValueList() {
+		return rawValueList;
+	}
+
+	public void setDefaultValue(String value) {
+		defaultValue = value;		
+	}
+
+	public String getRawDefaultValue() {
+		return defaultValue;
 	}
 	
 }

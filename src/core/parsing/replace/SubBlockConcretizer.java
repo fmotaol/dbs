@@ -23,10 +23,16 @@ public class SubBlockConcretizer extends Concretizer {
 
 	private StringConcretizer main = null;
 	private DBS program = null;
+	private String rowSeparator = "\n";
+	private String columnSeparator = ", ";
 
 	public SubBlockConcretizer(Performer performer, StringConcretizer main, boolean forSQL) {
 		super(performer, forSQL);
 		this.main = main;
+		if (performer != null) {
+			rowSeparator = performer.getSubqueryRowSeparator();
+			columnSeparator = performer.getSubqueryColumnSeparator();
+		}
 	}
 
 	public SubBlockConcretizer(DBS program, boolean forSQL) {
@@ -107,14 +113,7 @@ public class SubBlockConcretizer extends Concretizer {
 			}
 
 			boolean isNative = lowerPattern.endsWith("::native") || lowerPattern.endsWith("::.");
-
-			String rowSep = "\n";
-			String colSep = ", ";
-			if (performer != null) {
-				rowSep = performer.getSubqueryRowSeparator();
-				colSep = performer.getSubqueryColumnSeparator();
-			}
-			concretizeSubqueryResult(sql, found, ds, field, isNative, rowSep, colSep);
+			concretizeSubqueryResult(sql, found, ds, field, isNative, rowSeparator, columnSeparator);
 
 		}
 
@@ -336,6 +335,22 @@ public class SubBlockConcretizer extends Concretizer {
 				return "";
 		}
 
+	}
+
+	public String getRowSeparator() {
+		return rowSeparator;
+	}
+
+	public void setRowSeparator(String rowSeparator) {
+		this.rowSeparator = rowSeparator;
+	}
+
+	public String getColumnSeparator() {
+		return columnSeparator;
+	}
+
+	public void setColumnSeparator(String columnSeparator) {
+		this.columnSeparator = columnSeparator;
 	}
 
 	

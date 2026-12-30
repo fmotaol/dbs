@@ -1515,6 +1515,7 @@ COMO FUNCIONA:
     
     	$ARG_LABEL dbsource = Database de Origem
 
+
     $ARG_DEFAULT_VALUE: Associa um valor default para o argumento, de modo a ser assumido quando não informado
       por qualquer das vias de entrada de argumentos (arquivo *.args, argumentos de programa ou entrada por
       teclado). Caso o usuário seja inquirido sobre o argumento (quando a opção UNDEFINED_ARG_ACTION é ASK), 
@@ -1529,12 +1530,10 @@ COMO FUNCIONA:
       pode ser usada a cláusula @query (vide mais adiante).
       
 	Ex.:
- 		$ARG_DEFAULT_VALUE ref_med = @query=conn.conf{tlm.ref_medicao_str(ultimo_dia(1))}
+ 		$ARG_DEFAULT_VALUE ref_med = @query=conn.conf{ select tlm.ref_medicao_str(ultimo_dia(1)) }
  		
  	Neste caso, o DBS irá resolver a expressão tlm.ref_medicao_str(ultimo_dia(1)) no BD, 
  		e usar o seu resultado como efetivo valor default.
- 		
- 		
      
   
    	$ARG_USE_DEFAULT_VALUE: determina que o valor default seja usado caso o argumento não seja informado
@@ -1544,6 +1543,7 @@ COMO FUNCIONA:
    	
    	Ex.:
    		$ARG_USE_DEFAULT_VALUE dbdest = true
+
   
     $ARG_VALUE_LIST: Associa uma lista de valores permitidos para um determinado argumento, de modo a não 
       permitir a introdução de outros valores fora da lista neste argumento. Se o argumento for passado
@@ -1552,6 +1552,16 @@ COMO FUNCIONA:
 
 	Ex.:
     	$ARG_VALUE_LIST dbsource = Maya-P, Maya-R1, Maya-R2
+
+    NOTA: Assim como o default value, também podem ser usadas expressões em select para o BD, tal como a
+      a cláusula @query:
+      
+	Ex.:
+ 		$ARG_VALUE_LIST unidade = @query=conn.conf{ select sigla from cad.ur }
+ 		
+ 	Neste caso, o DBS irá resolver buscar a lista de UR's no BD, para preencher a lista
+ 		de valores permitidos.
+
 
     $ARG_DESC: Adiciona uma descrição prévia para um determinado argumento, que será apresentada pelo programa
 	  imediatamente antes de requisitar o valor do argumento ao usuário. Pode ser, tipicamente, instruções ou

@@ -200,9 +200,9 @@ public class Macro extends Engine implements Device, SavePointRestoreable {
 
 		if (cmd.equalsIgnoreCase("ARG_DEFAULT_VALUE")) {
 			Argument a = presumedArgByName(arg);
-			if (a.defaultValue != null)
+			if (a.getRawDefaultValue() != null)
 				throw new RuntimeException("Valor default já foi definido para o argumento " + arg);
-			a.defaultValue = value;
+			a.setDefaultValue(value);
 			return true;
 		}
 
@@ -217,17 +217,14 @@ public class Macro extends Engine implements Device, SavePointRestoreable {
 
 		if (cmd.equalsIgnoreCase("ARG_VALUE_LIST")) {
 			Argument a = presumedArgByName(arg);
-			if (a.valueList != null)
+			if (a.getRawValueList() != null)
 				throw new RuntimeException("Lista de valores já foi definido para o argumento " + arg);
-			String[] list = Util.splitByComma(value, true);
-			a.valueList = list;
+			a.setValueList(value);
 			return true;
 		}
 
 		if (cmd.equalsIgnoreCase("ARG_DESC")) {
 			Argument a = presumedArgByName(arg);
-			if (a.valueList != null)
-				throw new RuntimeException("Lista de valores já foi definido para o argumento " + arg);
 			a.addDescription(value);
 			return true;
 		}
